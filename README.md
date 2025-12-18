@@ -1,181 +1,148 @@
-# Now-piano
-Papaja
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ভার্চুয়াল পিয়ানো</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        .piano-container {
-            perspective: 1000px;
-        }
-        .key {
-            transition: all 0.1s ease;
-            cursor: pointer;
-            user-select: none;
-            display: flex;
-            align-items: flex-end;
-            justify-content: center;
-            padding-bottom: 15px;
-            font-weight: bold;
-            border-radius: 0 0 5px 5px;
-        }
-        .white-key {
-            width: 60px;
-            height: 200px;
-            background: white;
-            border: 1px solid #ccc;
-            z-index: 1;
-        }
-        .white-key:active, .white-key.active {
-            background: #e5e7eb;
-            height: 195px;
-            box-shadow: inset 0 5px 10px rgba(0,0,0,0.1);
-        }
-        .black-key {
-            width: 40px;
-            height: 120px;
-            background: #1a1a1a;
-            margin-left: -20px;
-            margin-right: -20px;
-            z-index: 2;
-            color: white;
-            font-size: 12px;
-        }
-        .black-key:active, .black-key.active {
-            background: #333;
-            height: 115px;
-        }
-        @media (max-width: 640px) {
-            .white-key { width: 40px; height: 150px; }
-            .black-key { width: 28px; height: 90px; margin-left: -14px; margin-right: -14px; }
-        }
-    </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>৩৬-Key ভার্চুয়াল পিয়ানো</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+.piano-container { perspective: 1000px; }
+
+.key {
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 10px;
+    font-weight: bold;
+    border-radius: 0 0 6px 6px;
+    transition: all .08s ease;
+    overflow: hidden;
+}
+
+/* Girl image overlay */
+.key::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("https://i.imgur.com/8Km9tLL.png");
+    background-size: cover;
+    background-position: center;
+    opacity: 0.18;
+    pointer-events: none;
+}
+
+.white-key {
+    width: 55px;
+    height: 210px;
+    background: white;
+    border: 1px solid #ccc;
+    z-index: 1;
+}
+
+.white-key.active {
+    background: #e5e7eb;
+    height: 205px;
+}
+
+.black-key {
+    width: 36px;
+    height: 130px;
+    background: #111;
+    margin-left: -18px;
+    margin-right: -18px;
+    z-index: 2;
+    color: white;
+    font-size: 11px;
+}
+
+.black-key.active {
+    background: #333;
+    height: 125px;
+}
+</style>
 </head>
+
 <body class="bg-gray-900 min-h-screen flex flex-col items-center justify-center p-4">
 
-    <div class="text-center mb-8">
-        <h1 class="text-4xl font-bold text-white mb-2">মিউজিক্যাল পিয়ানো</h1>
-        <p class="text-gray-400">কিবোর্ডের বাটন বা মাউস দিয়ে বাজান</p>
-    </div>
+<h1 class="text-3xl font-bold text-white mb-6">🎹 ৩৬-Key ভার্চুয়াল পিয়ানো</h1>
 
-    <div class="piano-container bg-gray-800 p-8 rounded-xl shadow-2xl border-t-8 border-gray-700">
-        <div id="piano" class="flex">
-            <!-- পিয়ানোর কীগুলো এখানে জাভাস্ক্রিপ্ট দিয়ে তৈরি হবে -->
-        </div>
-    </div>
+<div class="piano-container bg-gray-800 p-6 rounded-xl shadow-xl">
+    <div id="piano" class="flex"></div>
+</div>
 
-    <div class="mt-10 grid grid-cols-2 gap-4 text-gray-300 text-sm max-w-md">
-        <div class="bg-gray-800 p-3 rounded border border-gray-700">
-            <span class="font-bold text-yellow-500">নির্দেশনা:</span> কিবোর্ডের A, S, D, F, G, H, J, K ব্যবহার করুন।
-        </div>
-        <div class="bg-gray-800 p-3 rounded border border-gray-700">
-            <span class="font-bold text-yellow-500">সাউন্ড:</span> সিন্থেটিক অডিও জেনারেটর ব্যবহার করা হয়েছে।
-        </div>
-    </div>
+<script>
+const piano = document.getElementById("piano");
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
-    <script>
-        const pianoContainer = document.getElementById('piano');
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+const NOTES = [
+  { n: "C",  s:false }, { n: "C#", s:true },
+  { n: "D",  s:false }, { n: "D#", s:true },
+  { n: "E",  s:false },
+  { n: "F",  s:false }, { n: "F#", s:true },
+  { n: "G",  s:false }, { n: "G#", s:true },
+  { n: "A",  s:false }, { n: "A#", s:true },
+  { n: "B",  s:false },
+];
 
-        // নোট ম্যাপ (Key: { frequency, type, label })
-        const keys = [
-            { note: 'C4', freq: 261.63, key: 'a', type: 'white' },
-            { note: 'C#4', freq: 277.18, key: 'w', type: 'black' },
-            { note: 'D4', freq: 293.66, key: 's', type: 'white' },
-            { note: 'D#4', freq: 311.13, key: 'e', type: 'black' },
-            { note: 'E4', freq: 329.63, key: 'd', type: 'white' },
-            { note: 'F4', freq: 349.23, key: 'f', type: 'white' },
-            { note: 'F#4', freq: 369.99, key: 't', type: 'black' },
-            { note: 'G4', freq: 392.00, key: 'g', type: 'white' },
-            { note: 'G#4', freq: 415.30, key: 'y', type: 'black' },
-            { note: 'A4', freq: 440.00, key: 'h', type: 'white' },
-            { note: 'A#4', freq: 466.16, key: 'u', type: 'black' },
-            { note: 'B4', freq: 493.88, key: 'j', type: 'white' },
-            { note: 'C5', freq: 523.25, key: 'k', type: 'white' }
-        ];
+const active = {};
 
-        const activeOscillators = {};
+// Equal temperament formula
+function freqFromNote(noteIndex) {
+    return 440 * Math.pow(2, (noteIndex - 57) / 12);
+}
 
-        // সাউন্ড তৈরি করার ফাংশন
-        function playNote(freq, note) {
-            if (activeOscillators[note]) return;
+let noteIndex = 36; // C3
 
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
+for (let octave = 3; octave <= 5; octave++) {
+    NOTES.forEach(note => {
+        const freq = freqFromNote(noteIndex);
+        const el = document.createElement("div");
 
-            osc.type = 'triangle'; // পিয়ানোর মতো নরম শব্দ পেতে
-            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        el.className = `key ${note.s ? "black-key" : "white-key"}`;
+        el.textContent = note.n + octave;
 
-            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.5);
+        el.onmousedown = () => play(freq, el, noteIndex);
+        el.onmouseup = () => el.classList.remove("active");
+        el.onmouseleave = () => el.classList.remove("active");
 
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
+        piano.appendChild(el);
+        noteIndex++;
+    });
+}
 
-            osc.start();
-            osc.stop(audioCtx.currentTime + 1.5);
-            
-            activeOscillators[note] = osc;
-            
-            setTimeout(() => {
-                delete activeOscillators[note];
-            }, 100);
-        }
+function play(freq, el, id) {
+    if (active[id]) return;
 
-        // পিয়ানো UI তৈরি
-        keys.forEach(k => {
-            const keyEl = document.createElement('div');
-            keyEl.className = `key ${k.type}-key text-xs uppercase`;
-            keyEl.dataset.note = k.note;
-            keyEl.innerHTML = `<span>${k.key}</span>`;
-            
-            keyEl.addEventListener('mousedown', () => {
-                playNote(k.freq, k.note);
-                keyEl.classList.add('active');
-            });
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
 
-            keyEl.addEventListener('mouseup', () => keyEl.classList.remove('active'));
-            keyEl.addEventListener('mouseleave', () => keyEl.classList.remove('active'));
+    osc.type = "triangle";
+    osc.frequency.value = freq;
 
-            // মোবাইল টাচ সাপোর্ট
-            keyEl.addEventListener('touchstart', (e) => {
-                e.preventDefault();
-                playNote(k.freq, k.note);
-                keyEl.classList.add('active');
-            });
-            keyEl.addEventListener('touchend', () => keyEl.classList.remove('active'));
+    gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.4);
 
-            pianoContainer.appendChild(keyEl);
-        });
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
 
-        // কিবোর্ড ইভেন্ট
-        window.addEventListener('keydown', (e) => {
-            const pianoKey = keys.find(k => k.key === e.key.toLowerCase());
-            if (pianoKey) {
-                playNote(pianoKey.freq, pianoKey.note);
-                const el = document.querySelector(`[data-note="${pianoKey.note}"]`);
-                if (el) el.classList.add('active');
-            }
-        });
+    osc.start();
+    osc.stop(audioCtx.currentTime + 1.4);
 
-        window.addEventListener('keyup', (e) => {
-            const pianoKey = keys.find(k => k.key === e.key.toLowerCase());
-            if (pianoKey) {
-                const el = document.querySelector(`[data-note="${pianoKey.note}"]`);
-                if (el) el.classList.remove('active');
-            }
-        });
+    active[id] = osc;
+    el.classList.add("active");
 
-        // অডিও কন্টেক্সট আনলক (ব্রাউজার সিকিউরিটি)
-        document.body.addEventListener('click', () => {
-            if (audioCtx.state === 'suspended') {
-                audioCtx.resume();
-            }
-        }, { once: true });
-    </script>
+    setTimeout(() => delete active[id], 150);
+}
+
+document.body.addEventListener("click", () => {
+    if (audioCtx.state === "suspended") audioCtx.resume();
+}, { once:true });
+</script>
+
 </body>
 </html>
-
